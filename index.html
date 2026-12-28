@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Journal</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
+<style>
+/*
+  Faithful Stardew Valley Journal To-Do List matching user's exact reference screenshot:
+  - Soft peach sky fading into layered pastel blue wave ocean
+  - Wooden-bordered warm golden parchment Journal window
+  - 5 top pixel tabs (Red Backpack, Villager Face, Pink Heart, ! Active Journal, ? Book far right)
+  - Centered "— Journal —" + subtitle + crisp cream rows with red "!" icons
+  - 6-slot wooden inventory hotbar aligned right below (Watering Can, Axe, Pickaxe, Scythe, Wine, Strawberry)
+  - Galmuri11 Korean pixel font, snug iPhone fit, zero emojis
+*/
+
+:root {
+  --wood-dark: #7a3e1d;
+  --wood-mid: #b36b30;
+  --wood-hi: #f6c470;
+  --panel: #fad282;
+  --panel-deep: #f2bd62;
+  --row-bg: #fff3d6;
+  --row-border: #8e5227;
+  --ink: #5a2c12;
+  --ink-dim: #9c6a3e;
+  --red: #c9382a;
+  --green: #3c8c42;
+  --pixel: 'Galmuri11', 'JetBrains Mono', monospace;
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  font-family: var(--pixel);
+  font-size: 10.5px;
+  color: var(--ink);
+  background: #6cc2f0;
+  overflow-x: hidden;
+  -webkit-font-smoothing: none;
+  image-rendering: pixelated;
+}
+button, input, select, textarea { font-family: inherit; color: inherit; }
+
+/* Stardew Valley starry mountain background — full bleed on mobile & PC */
+.world {
+  position: relative;
+  min-height: 100dvh;
+  width: 100%;
+  background: #0d1638 url('assets/bg_stardew.jpg') center center / cover no-repeat fixed;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 12px calc(env(safe-area-inset-bottom) + 28px);
+}
+
+.journal-stage {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 390px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  filter: drop-shadow(0 12px 24px rgba(5, 14, 38, 0.48));
+}
+@media (min-width: 720px) {
+  .world { padding: 36px 24px; }
+  .journal-stage { max-width: 540px; gap: 10px; }
+  .sv-window { padding: 20px 20px 18px; min-height: 310px; }
+  .j-title { font-size: 16px; }
+  .sv-txt { font-size: 12px; }
+  .sv-row { min-height: 38px; padding: 8px 11px; }
+  .sv-tab { width: 46px; height: 42px; }
+  .sv-tab.active { height: 46px; }
+  .sv-tab img { width: 30px; height: 30px; }
+  .sv-tab img[src*="tab_npc"] { width: 34px; height: 34px; }
+  .slot { width: 44px; height: 44px; }
+  .slot img { width: 34px; height: 34px; }
+}
+
+/* Top tabs sticking right off top edge */
+.tab-bar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 0 6px;
+  margin-bottom: -10px;
+  position: relative;
+  z-index: 4;
+}
+.tab-left {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+.sv-tab {
+  appearance: none;
+  width: 38px;
+  height: 36px;
+  background: linear-gradient(180deg, #ffe2a4 0%, #f5c16a 100%);
+  border: 2px solid var(--wood-dark);
+  border-bottom: 2px solid var(--wood-dark);
+  border-radius: 5px 5px 0 0;
+  box-shadow: 0 2px 0 #fff1c9 inset, 0 -2px 0 rgba(122,62,29,0.2) inset;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+  transform: translateY(2px);
+  transition: transform 0.1s;
+}
+.sv-tab.active {
+  background: linear-gradient(180deg, #ffecb8 0%, #fad282 100%);
+  height: 40px;
+  transform: translateY(0);
+  border-bottom-color: var(--panel);
+  z-index: 5;
+}
+.sv-tab img { width: 25px; height: 25px; object-fit: contain; image-rendering: auto; display: block; pointer-events: none; }
+.sv-tab img[src*="tab_npc"] { width: 29px; height: 29px; }
+
+/* Main wooden parchment box */
+.sv-window {
+  position: relative;
+  z-index: 3;
+  background: linear-gradient(180deg, #fde09b 0%, var(--panel) 55%, var(--panel-deep) 100%);
+  border: 3px solid var(--wood-dark);
+  border-radius: 4px;
+  box-shadow:
+    0 0 0 2px #f6ca78 inset,
+    0 0 0 4px #c77b38 inset,
+    0 6px 0 rgba(40, 100, 145, 0.22);
+  padding: 16px 14px 14px;
+  min-height: 245px;
+  display: flex;
+  flex-direction: column;
+}
+
+.j-head {
+  text-align: center;
+  margin-bottom: 10px;
+}
+.j-title {
+  font-size: 13px;
+  color: var(--ink);
+  letter-spacing: 0.04em;
+}
+.j-sub {
+  font-size: 9px;
+  color: var(--ink-dim);
+  margin-top: 2px;
+  letter-spacing: 0.08em;
+}
+
+/* Stacked cream quest rows with bold red "!" */
+.sv-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+.sv-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--row-bg);
+  border: 2px solid var(--row-border);
+  border-radius: 3px;
+  box-shadow: 0 2px 0 rgba(255,255,255,0.65) inset, 0 1px 0 rgba(122,62,29,0.18);
+  padding: 6px 8px;
+  min-height: 30px;
+}
+.sv-row.done {
+  background: #efe2c0;
+  opacity: 0.72;
+}
+.sv-bang {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--red);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.sv-row.done .sv-bang { color: var(--green); }
+.sv-txt {
+  flex: 1;
+  min-width: 0;
+  font-size: 10px;
+  color: var(--ink);
+  cursor: pointer;
+  word-break: break-word;
+}
+.sv-row.done .sv-txt {
+  text-decoration: line-through;
+  color: #8c6540;
+}
+.sv-tag {
+  font-size: 8px;
+  color: #8f4e22;
+  background: #f9dfb0;
+  border: 1px solid #c98847;
+  padding: 1px 4px;
+  white-space: nowrap;
+}
+.sv-del {
+  appearance: none;
+  background: none;
+  border: 0;
+  color: #b07a4c;
+  font-size: 10px;
+  padding: 0 2px;
+  cursor: pointer;
+}
+
+.sv-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+  gap: 6px;
+}
+.sv-btn {
+  appearance: none;
+  background: linear-gradient(180deg, #fff1ca 0%, #f0be6e 100%);
+  border: 2px solid var(--wood-dark);
+  border-radius: 3px;
+  box-shadow: 0 1px 0 #fff8e3 inset;
+  padding: 4px 9px;
+  font-size: 9.5px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.sv-btn:active { transform: translateY(1px); }
+.sv-count {
+  font-size: 9px;
+  color: #8c5a2f;
+}
+
+.sv-memo {
+  width: 100%;
+  min-height: 120px;
+  background: var(--row-bg);
+  border: 2px solid var(--row-border);
+  border-radius: 3px;
+  padding: 8px;
+  font-size: 10px;
+  color: var(--ink);
+  resize: vertical;
+  outline: none;
+}
+
+.empty-row {
+  text-align: center;
+  padding: 18px 8px;
+  font-size: 9.5px;
+  color: #8f5c30;
+  background: rgba(255, 243, 214, 0.5);
+  border: 1px dashed #b5733b;
+}
+
+/* ====== EXACT 6-SLOT WOODEN INVENTORY HOTBAR (ALIGNED RIGHT) ====== */
+.hotbar-wrap {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 2px;
+}
+.hotbar {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: linear-gradient(180deg, #f8d48c 0%, #eab05c 100%);
+  border: 3px solid var(--wood-dark);
+  border-radius: 3px;
+  padding: 3px;
+  box-shadow: 0 0 0 2px #c87b36 inset, 0 5px 0 rgba(35, 95, 140, 0.2);
+}
+.slot {
+  appearance: none;
+  width: 36px;
+  height: 36px;
+  background: linear-gradient(180deg, #fce2a6 0%, #f1c372 100%);
+  border: 2px solid #9e5c2b;
+  border-radius: 2px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  position: relative;
+}
+.slot.selected {
+  border-color: #d9462f;
+  box-shadow: 0 0 0 1px #ffba6b inset;
+  background: linear-gradient(180deg, #fff1c2 0%, #f8d284 100%);
+}
+.slot img { width: 28px; height: 28px; object-fit: contain; image-rendering: auto; display: block; pointer-events: none; }
+
+/* Inline modal */
+.modal-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(48, 28, 12, 0.45);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.modal-bg.open { display: flex; }
+.modal {
+  width: min(340px, 100%);
+  background: var(--panel);
+  border: 3px solid var(--wood-dark);
+  box-shadow: 0 0 0 2px #c77b38 inset, 0 6px 0 rgba(0,0,0,0.2);
+  padding: 12px;
+}
+.m-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 11px;
+  border-bottom: 2px solid #c98644;
+  padding-bottom: 5px;
+}
+.frow { display: flex; flex-direction: column; gap: 3px; margin-bottom: 7px; }
+.frow label { font-size: 9px; color: #7a461e; }
+.frow input, .frow select {
+  background: var(--row-bg);
+  border: 2px solid var(--row-border);
+  padding: 5px 6px;
+  font-size: 10px;
+  outline: none;
+}
+.m-foot { display: flex; justify-content: flex-end; gap: 6px; margin-top: 8px; }
+
+.toast {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 80;
+  background: var(--row-bg);
+  border: 2px solid var(--wood-dark);
+  color: var(--ink);
+  padding: 4px 10px;
+  font-size: 9.5px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s;
+}
+.toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="world">
+  <div class="journal-stage">
+    <!-- Top 5 authentic pixel tabs cropped directly from user's reference screenshot -->
+    <div class="tab-bar">
+      <div class="tab-left">
+        <button type="button" class="sv-tab" data-tab="todo" title="할 일">
+          <img src="assets/tab_bag.png" alt="할 일">
+        </button>
+        <button type="button" class="sv-tab" data-tab="npc" title="주민·선물">
+          <img src="assets/tab_npc.png" alt="주민·선물">
+        </button>
+        <button type="button" class="sv-tab" data-tab="fav" title="완료·좋아하는 것">
+          <img src="assets/tab_heart.png" alt="좋아하는 것">
+        </button>
+        <button type="button" class="sv-tab active" data-tab="journal" title="오늘 퀘스트">
+          <img src="assets/tab_bang.png" alt="오늘 퀘스트">
+        </button>
+      </div>
+      <button type="button" class="sv-tab" data-tab="memo" title="자유 메모">
+        <img src="assets/tab_book.png" alt="자유 메모">
+      </button>
+    </div>
+
+    <!-- Main Journal Parchment Window -->
+    <section class="sv-window" id="journalWin"></section>
+
+    <!-- Bottom-Right 6-Slot Wooden Tool Hotbar using exact cropped sprites -->
+    <div class="hotbar-wrap">
+      <div class="hotbar" id="hotbar">
+        <button type="button" class="slot selected" data-tool="전체" title="전체 보기">
+          <img src="assets/slot_can.png" alt="전체">
+        </button>
+        <button type="button" class="slot" data-tool="농장" title="농장 할 일">
+          <img src="assets/slot_axe.png" alt="농장">
+        </button>
+        <button type="button" class="slot" data-tool="광산" title="광산·채집">
+          <img src="assets/slot_hoe.png" alt="광산">
+        </button>
+        <button type="button" class="slot" data-tool="작물" title="작물·수확">
+          <img src="assets/slot_scythe.png" alt="작물">
+        </button>
+        <button type="button" class="slot" data-tool="선물" title="선물·장인">
+          <img src="assets/slot_wine.png" alt="선물">
+        </button>
+        <button type="button" class="slot" data-tool="add" title="새 투두 추가">
+          <img src="assets/slot_berry.png" alt="추가">
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add / Edit Modal -->
+<div class="modal-bg" id="modal">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="m-head">
+      <span id="mHead">항목 추가</span>
+      <button type="button" class="sv-btn" id="mClose">닫기</button>
+    </div>
+    <form id="mForm">
+      <input type="hidden" id="fId">
+      <div class="frow">
+        <label for="fTitle">할 일 내용 *</label>
+        <input type="text" id="fTitle" required placeholder="예: 딸기밭 물 주기">
+      </div>
+      <div class="frow">
+        <label for="fTab">탭 위치</label>
+        <select id="fTab">
+          <option value="journal">Journal (오늘 퀘스트)</option>
+          <option value="todo">가방 (할 일)</option>
+          <option value="npc">주민·선물</option>
+          <option value="fav">하트 (중요·목표)</option>
+        </select>
+      </div>
+      <div class="frow">
+        <label for="fTag">도구 태그</label>
+        <select id="fTag">
+          <option value="농장">농장</option>
+          <option value="작물">작물</option>
+          <option value="광산">광산</option>
+          <option value="선물">선물</option>
+          <option value="일반">일반</option>
+        </select>
+      </div>
+      <div class="m-foot">
+        <button type="button" class="sv-btn" id="mCancel">취소</button>
+        <button type="submit" class="sv-btn">저장</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const PREFIX = 'sv_todo_';
+const INIT_KEY = 'sv_todo_init';
+const MEMO_KEY = 'sv_todo_memo';
+
+const TAB_META = {
+  journal: { title: '— Journal —', sub: 'DAILY QUESTS' },
+  todo:    { title: '— Backpack —', sub: 'TO-DO LIST' },
+  npc:     { title: '— Villagers —', sub: 'GIFTS & HEARTS' },
+  fav:     { title: '— Favorites —', sub: 'GOALS & CLEAR' },
+  memo:    { title: '— Guide —', sub: 'FREE MEMO' }
+};
+
+const DEFAULT_TODOS = [
+  { id: 't1', tab: 'journal', tag: '농장', title: '밭에 물 주기 (딸기·고대과일)', done: false },
+  { id: 't2', tab: 'journal', tag: '농장', title: '닭·소 쓰다듬고 달걀·우유 챙기기', done: false },
+  { id: 't3', tab: 'journal', tag: '작물', title: '다 자란 작물 수확해서 통에 넣기', done: false },
+  { id: 't4', tab: 'journal', tag: '선물', title: '피에르 잡화점 씨앗 사러 가기', done: false },
+  { id: 't5', tab: 'journal', tag: '광산', title: '오늘의 운세 보고 광산 층 밀기', done: false },
+  { id: 't6', tab: 'todo', tag: '작물', title: '온실 번들 남은 계절 작물 정리', done: false },
+  { id: 't7', tab: 'todo', tag: '농장', title: '물뿌리개 철 등급 업그레이드', done: false },
+  { id: 't8', tab: 'npc', tag: '선물', title: '아비가일 — 자수정 선물', done: false },
+  { id: 't9', tab: 'npc', tag: '선물', title: '세바스찬 — 얼어붙은 눈물 챙기기', done: false },
+  { id: 't10', tab: 'fav', tag: '선물', title: '겨울 축제 전까지 와인 20병 만들기', done: false }
+];
+
+function loadTodos() {
+  const init = localStorage.getItem(INIT_KEY);
+  const out = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith(PREFIX)) {
+      try {
+        const obj = JSON.parse(localStorage.getItem(k));
+        if (obj && obj.id && obj.title) out.push(obj);
+      } catch (e) {}
+    }
+  }
+  if (!init && out.length === 0) return DEFAULT_TODOS.slice();
+  return out;
+}
+function saveTodo(it) {
+  localStorage.setItem(INIT_KEY, '1');
+  localStorage.setItem(PREFIX + it.id, JSON.stringify(it));
+}
+function removeTodo(id) {
+  localStorage.setItem(INIT_KEY, '1');
+  localStorage.removeItem(PREFIX + id);
+}
+function ensureInit() {
+  if (!localStorage.getItem(INIT_KEY)) todos.forEach(x => saveTodo(x));
+}
+
+let todos = loadTodos();
+let activeTab = 'journal';
+let toolFilter = '전체';
+
+function esc(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 1400);
+}
+
+function render() {
+  document.querySelectorAll('.sv-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === activeTab));
+  document.querySelectorAll('.slot').forEach(s => s.classList.toggle('selected', s.dataset.tool === toolFilter));
+
+  const win = document.getElementById('journalWin');
+  const meta = TAB_META[activeTab];
+
+  if (activeTab === 'memo') {
+    const val = localStorage.getItem(MEMO_KEY) || '';
+    win.innerHTML = `
+      <div class="j-head">
+        <div class="j-title">${meta.title}</div>
+        <div class="j-sub">${meta.sub}</div>
+      </div>
+      <textarea class="sv-memo" id="memoBox" placeholder="씨앗 계산, 주민 생일, 다음 계절 계획을 적어 두세요 (자동 저장)">${esc(val)}</textarea>
+      <div class="sv-foot">
+        <span class="sv-count">자동 저장됨</span>
+        <button type="button" class="sv-btn" id="resetDayBtn">오늘 퀘스트 리셋</button>
+      </div>
+    `;
+    document.getElementById('memoBox').addEventListener('input', e => localStorage.setItem(MEMO_KEY, e.target.value));
+    document.getElementById('resetDayBtn').onclick = () => {
+      ensureInit();
+      todos.filter(x => x.tab === 'journal' && x.done).forEach(x => { x.done = false; saveTodo(x); });
+      showToast('오늘 퀘스트 초기화!');
+    };
+    return;
+  }
+
+  let list = todos.filter(x => x.tab === activeTab);
+  if (toolFilter !== '전체') {
+    list = list.filter(x => x.tag === toolFilter);
+  }
+  const doneCount = list.filter(x => x.done).length;
+
+  win.innerHTML = `
+    <div class="j-head">
+      <div class="j-title">${meta.title}</div>
+      <div class="j-sub">${toolFilter === '전체' ? meta.sub : `${meta.sub} · ${toolFilter}`}</div>
+    </div>
+    <div class="sv-list">
+      ${list.length ? list.map(it => `
+        <div class="sv-row${it.done ? ' done' : ''}" data-id="${esc(it.id)}">
+          <button type="button" class="sv-bang" data-act="toggle" aria-label="완료">${it.done ? 'V' : '!'}</button>
+          <span class="sv-txt" data-act="edit">${esc(it.title)}</span>
+          ${it.tag ? `<span class="sv-tag">${esc(it.tag)}</span>` : ''}
+          <button type="button" class="sv-del" data-act="del" aria-label="삭제">x</button>
+        </div>
+      `).join('') : `<div class="empty-row">이 칸에 할 일이 없어요. 아래 딸기(+)나 추가 버튼으로 넣어 보세요.</div>`}
+    </div>
+    <div class="sv-foot">
+      <span class="sv-count">완료 ${doneCount}/${list.length}</span>
+      <button type="button" class="sv-btn" id="addBtn">+ 추가</button>
+    </div>
+  `;
+
+  document.getElementById('addBtn').onclick = () => openModal(null);
+  win.querySelectorAll('.sv-row').forEach(row => {
+    const id = row.dataset.id;
+    const it = todos.find(x => x.id === id);
+    if (!it) return;
+    row.querySelector('[data-act="toggle"]').onclick = () => {
+      ensureInit();
+      it.done = !it.done;
+      saveTodo(it);
+      render();
+      showToast(it.done ? '완료!' : '되돌림');
+    };
+    row.querySelector('[data-act="edit"]').onclick = () => openModal(it);
+    row.querySelector('[data-act="del"]').onclick = () => {
+      ensureInit();
+      todos = todos.filter(x => x.id !== id);
+      removeTodo(id);
+      render();
+      showToast('삭제됨');
+    };
+  });
+}
+
+document.querySelectorAll('.sv-tab').forEach(b => {
+  b.onclick = () => { activeTab = b.dataset.tab; render(); };
+});
+
+document.querySelectorAll('.slot').forEach(s => {
+  s.onclick = () => {
+    const tool = s.dataset.tool;
+    if (tool === 'add') return openModal(null);
+    toolFilter = (toolFilter === tool && tool !== '전체') ? '전체' : tool;
+    if (activeTab === 'memo') activeTab = 'journal';
+    render();
+    showToast(toolFilter === '전체' ? '전체 보기' : `${toolFilter} 필터`);
+  };
+});
+
+// Modal
+const modal = document.getElementById('modal');
+function openModal(item) {
+  document.getElementById('mHead').textContent = item ? '할 일 수정' : '새 할 일 추가';
+  document.getElementById('fId').value = item ? item.id : '';
+  document.getElementById('fTitle').value = item ? item.title : '';
+  document.getElementById('fTab').value = item ? item.tab : (activeTab === 'memo' ? 'journal' : activeTab);
+  document.getElementById('fTag').value = item ? (item.tag || '농장') : (toolFilter !== '전체' ? toolFilter : '농장');
+  modal.classList.add('open');
+}
+function closeModal() { modal.classList.remove('open'); }
+document.getElementById('mClose').onclick = closeModal;
+document.getElementById('mCancel').onclick = closeModal;
+modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+
+document.getElementById('mForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const title = document.getElementById('fTitle').value.trim();
+  if (!title) return;
+  const oldId = document.getElementById('fId').value;
+  const id = oldId || ('sv_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,5));
+  const prev = todos.find(x => x.id === id);
+  const obj = {
+    id, title,
+    tab: document.getElementById('fTab').value,
+    tag: document.getElementById('fTag').value,
+    done: prev ? !!prev.done : false
+  };
+  ensureInit();
+  const idx = todos.findIndex(x => x.id === id);
+  if (idx >= 0) todos[idx] = obj; else todos.unshift(obj);
+  saveTodo(obj);
+  activeTab = obj.tab;
+  closeModal();
+  render();
+  showToast('저장됨!');
+});
+
+render();
+</script>
+</body>
+</html>
